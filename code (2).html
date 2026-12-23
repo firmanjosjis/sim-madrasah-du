@@ -33,7 +33,7 @@
 <body>
   <header class="no-print">
     <div class="brand">
-      <img id="headerLogo" src="logo-mts.jpg" alt="Logo Madrasah" />
+      <img id="headerLogo" src="logo-mts.png" alt="Logo Madrasah" />
       <div>
         <div id="headerNama" style="font-weight:800;font-size:17px;">MTs Darul 'Ulum Bandung</div>
         <div style="font-size:12px;opacity:.9;">Portal RDM • Jurnal & Slip Gaji Elektronik</div>
@@ -49,7 +49,7 @@
     <!-- GERBANG LOGIN (Tanpa tombol ganti logo) -->
     <section id="loginView" class="card" style="max-width:460px;margin:32px auto;">
       <div style="text-align:center;margin-bottom:16px;">
-        <img id="loginLogo" src="logo-mts.jpg" alt="Logo Madrasah" style="width:76px;height:76px;object-fit:contain;" />
+        <img id="loginLogo" src="logo-mts.png" alt="Logo Madrasah" style="width:76px;height:76px;object-fit:contain;" />
         <h2 style="margin:10px 0 4px;">Masuk Portal Madrasah</h2>
         <p style="margin:0;font-size:13px;color:#526059;">Akses otomatis menyesuaikan peran (Guru / Bendahara)</p>
       </div>
@@ -113,7 +113,7 @@
         <h3>Pengaturan Identitas & Logo Madrasah</h3>
         <div class="grid-2">
           <div><label>Nama Madrasah</label><input id="cfgNama" value="MTs Darul 'Ulum Bandung" /></div>
-          <div><label>Upload Logo Baru (JPG/PNG)</label><input id="cfgLogoFile" type="file" accept="image/*" /></div>
+          <div><label>Upload Logo Baru (png/PNG)</label><input id="cfgLogoFile" type="file" accept="image/*" /></div>
         </div>
         <button style="margin-top:12px;" onclick="simpanLogo()">Simpan Identitas & Logo</button>
         <span id="cfgMsg" style="margin-left:10px;font-size:13px;color:var(--hijau);"></span>
@@ -123,7 +123,7 @@
 
   <script>
     const SUPABASE_URL = "https://mqdjdmzundmpkvwqjnui.supabase.co";
-    const SUPABASE_ANON_KEY = "ISI_ANON_KEY_KAMU_DI_SINI";
+    const SUPABASE_ANON_KEY = "sb_publishable_iMyZmzCJhFT_4WRet6pAlw_lkNBFHb3";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentUser = null, currentProfile = null;
