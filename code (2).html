@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM-MADRASAH — MTs Darul 'Ulum Bandung</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --hijau:#0f6b48; --hijau-gelap:#094730; --emas:#d4a017; --bg:#f4f7f5; --kartu:#fff; --teks:#16241d; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--teks); }
+    header { background:linear-gradient(135deg,var(--hijau-gelap),var(--hijau)); color:#fff; padding:14px 20px; border-bottom:4px solid var(--emas); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand img { width:46px; height:46px; object-fit:contain; background:#fff; border-radius:8px; padding:3px; }
+    .container { max-width:980px; margin:24px auto; padding:0 16px; }
+    .card { background:var(--kartu); border-radius:12px; padding:20px; box-shadow:0 4px 18px rgba(0,0,0,.06); margin-bottom:18px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+    input,select,textarea { width:100%; padding:11px 12px; border:1px solid #cbd5cf; border-radius:8px; font-size:15px; }
+    button { background:var(--hijau); color:#fff; border:none; padding:11px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
+    button.sekunder { background:#e6efe9; color:var(--hijau-gelap); }
+    .hidden { display:none !important; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th,td { border-bottom:1px solid #e5ebe7; padding:10px; text-align:left; font-size:14px; }
+    .badge { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; }
+    .terkirim { background:#dcfce7; color:#166534; }
+    .draft { background:#fef3c7; color:#92400e; }
+    .total-box { background:#f0fdf4; border:1px solid #86efac; padding:14px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; margin:14px 0; }
+    .total-box strong { font-size:22px; color:var(--hijau-gelap); }
+    @media print { .no-print { display:none !important; } body { background:#fff; } }
+  </style>
+</head>
+<body>
+  <header class="no-print">
+    <div class="brand">
+      <img id="headerLogo" src="logo-mts.jpg" alt="Logo Madrasah" />
+      <div>
+        <div id="headerNama" style="font-weight:800;font-size:17px;">MTs Darul 'Ulum Bandung</div>
+        <div style="font-size:12px;opacity:.9;">Portal RDM • Jurnal & Slip Gaji Elektronik</div>
+      </div>
+    </div>
+    <div id="userBar" class="hidden" style="display:flex;align-items:center;gap:10px;">
+      <span id="userLabel" style="font-size:13px;"></span>
+      <button class="sekunder" onclick="logout()">Keluar</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- GERBANG LOGIN (Tanpa tombol ganti logo) -->
+    <section id="loginView" class="card" style="max-width:460px;margin:32px auto;">
+      <div style="text-align:center;margin-bottom:16px;">
+        <img id="loginLogo" src="logo-mts.jpg" alt="Logo Madrasah" style="width:76px;height:76px;object-fit:contain;" />
+        <h2 style="margin:10px 0 4px;">Masuk Portal Madrasah</h2>
+        <p style="margin:0;font-size:13px;color:#526059;">Akses otomatis menyesuaikan peran (Guru / Bendahara)</p>
+      </div>
+      <form onsubmit="login(event)">
+        <div style="margin-bottom:12px;"><label>Email Akun</label><input id="emailInput" type="email" required placeholder="fauzi@mtsdu.sch.id" /></div>
+        <div style="margin-bottom:14px;"><label>Password</label><input id="passwordInput" type="password" required /></div>
+        <button style="width:100%;" type="submit">Masuk</button>
+      </form>
+      <p id="loginMsg" style="color:#b91c1c;font-size:13px;margin-top:10px;"></p>
+    </section>
+
+    <!-- GERBANG GURU -->
+    <section id="guruView" class="hidden">
+      <div class="card">
+        <h3>Jurnal Mengajar Digital</h3>
+        <form onsubmit="simpanJurnal(event)" class="grid-2">
+          <div><label>Tanggal</label><input id="jTanggal" type="date" required /></div>
+          <div><label>Kelas</label><input id="jKelas" required placeholder="VII-A" /></div>
+          <div><label>Mata Pelajaran</label><input id="jMapel" required placeholder="Fiqih" /></div>
+          <div><label>Catatan Absensi</label><input id="jAbsen" placeholder="Hadir semua / 1 sakit" /></div>
+          <div style="grid-column:1/-1;"><label>Materi / Ringkasan</label><textarea id="jMateri" rows="2" required></textarea></div>
+          <div style="grid-column:1/-1;"><button type="submit">Kirim Jurnal</button></div>
+        </form>
+        <table><thead><tr><th>Tanggal</th><th>Kelas</th><th>Mapel</th><th>Materi</th></tr></thead><tbody id="jurnalBody"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;">Slip Gaji Elektronik (Terkirim)</h3>
+          <button class="sekunder no-print" onclick="window.print()">Cetak / PDF</button>
+        </div>
+        <table><thead><tr><th>Periode</th><th>Pokok</th><th>Jabatan</th><th>Transport</th><th>Potongan</th><th>Total</th></tr></thead><tbody id="slipGuruBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- GERBANG BENDAHARA / ADMIN -->
+    <section id="bendaharaView" class="hidden">
+      <div class="card">
+        <h3>Kirim Slip Gaji Elektronik</h3>
+        <form onsubmit="simpanSlip(event)">
+          <div class="grid-2">
+            <div><label>Periode (YYYY-MM)</label><input id="sPeriode" type="month" required /></div>
+            <div><label>Pilih Guru</label><select id="sGuru" required></select></div>
+            <div><label>Gaji Pokok (Rp)</label><input id="sPokok" type="text" inputmode="numeric" oninput="fmtRibuan(this);hitungTotal()" value="0" /></div>
+            <div><label>Tunjangan Jabatan (Rp)</label><input id="sJabatan" type="text" inputmode="numeric" oninput="fmtRibuan(this);hitungTotal()" value="0" /></div>
+            <div><label>Tunjangan Transport (Rp)</label><input id="sTransport" type="text" inputmode="numeric" oninput="fmtRibuan(this);hitungTotal()" value="0" /></div>
+            <div><label>Potongan (Rp)</label><input id="sPotongan" type="text" inputmode="numeric" oninput="fmtRibuan(this);hitungTotal()" value="0" /></div>
+          </div>
+          <div style="margin-top:12px;"><label>Catatan</label><input id="sCatatan" placeholder="Opsional" /></div>
+          <div class="total-box"><span>TOTAL DITERIMA</span><strong id="sTotal">Rp 0</strong></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="sekunder" onclick="submitSlip('draft')">Simpan Draft</button>
+            <button type="button" onclick="submitSlip('terkirim')">Kirim Slip ke Guru</button>
+          </div>
+        </form>
+        <table><thead><tr><th>Periode</th><th>Guru</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="slipAdminBody"></tbody></table>
+      </div>
+
+      <!-- Ganti Logo HANYA di Gerbang Bendahara -->
+      <div class="card">
+        <h3>Pengaturan Identitas & Logo Madrasah</h3>
+        <div class="grid-2">
+          <div><label>Nama Madrasah</label><input id="cfgNama" value="MTs Darul 'Ulum Bandung" /></div>
+          <div><label>Upload Logo Baru (JPG/PNG)</label><input id="cfgLogoFile" type="file" accept="image/*" /></div>
+        </div>
+        <button style="margin-top:12px;" onclick="simpanLogo()">Simpan Identitas & Logo</button>
+        <span id="cfgMsg" style="margin-left:10px;font-size:13px;color:var(--hijau);"></span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://mqdjdmzundmpkvwqjnui.supabase.co";
+    const SUPABASE_ANON_KEY = "ISI_ANON_KEY_KAMU_DI_SINI";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null, currentProfile = null;
+    const $ = (id) => document.getElementById(id);
+    const parseNum = (v) => Number(String(v || "0").replace(/\D/g, "")) || 0;
+    const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+    function fmtRibuan(el) {
+      const d = el.value.replace(/\D/g, "");
+      el.value = d ? Number(d).toLocaleString("id-ID") : "0";
+    }
+    function hitungTotal() {
+      const total = parseNum($("sPokok").value) + parseNum($("sJabatan").value) + parseNum($("sTransport").value) - parseNum($("sPotongan").value);
+      $("sTotal").textContent = fmtRp(total);
+      return total;
+    }
+
+    async function muatPengaturan() {
+      const { data } = await sb.from("school_settings").select("*").eq("id", 1).single();
+      if (!data) return;
+      $("headerNama").textContent = data.nama_madrasah;
+      $("cfgNama").value = data.nama_madrasah;
+      if (data.logo_url) { $("headerLogo").src = data.logo_url; $("loginLogo").src = data.logo_url; }
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      $("loginMsg").textContent = "";
+      const { data, error } = await sb.auth.signInWithPassword({ email: $("emailInput").value.trim(), password: $("passwordInput").value });
+      if (error) { $("loginMsg").textContent = error.message; return; }
+      currentUser = data.user;
+      await bukaGerbang();
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      currentUser = null; currentProfile = null;
+      $("userBar").classList.add("hidden");
+      $("guruView").classList.add("hidden");
+      $("bendaharaView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+    }
+
+    async function bukaGerbang() {
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+      currentProfile = prof;
+      $("loginView").classList.add("hidden");
+      $("userBar").classList.remove("hidden");
+      $("userLabel").textContent = `${prof.nama_lengkap} (${prof.role})`;
+
+      if (prof.role === "bendahara" || prof.role === "admin") {
+        $("bendaharaView").classList.remove("hidden");
+        await muatDaftarGuru();
+        await muatSlipAdmin();
+      } else {
+        $("guruView").classList.remove("hidden");
+        $("jTanggal").value = new Date().toISOString().slice(0, 10);
+        await muatJurnalGuru();
+        await muatSlipGuru();
+      }
+    }
+
+    async function muatDaftarGuru() {
+      const { data } = await sb.from("profiles").select("id,nama_lengkap,kode_guru").eq("role", "guru").order("nama_lengkap");
+      $("sGuru").innerHTML = (data || []).map(g => `<option value="${g.id}">${g.nama_lengkap} (${g.kode_guru || ""})</option>`).join("");
+    }
+
+    async function submitSlip(status) {
+      const guruId = $("sGuru").value;
+      const namaGuru = $("sGuru").selectedOptions[0]?.textContent || "";
+      const payload = {
+        periode: $("sPeriode").value,
+        guru_id: guruId,
+        nama_guru_snapshot: namaGuru,
+        gaji_pokok: parseNum($("sPokok").value),
+        tunjangan_jabatan: parseNum($("sJabatan").value),
+        tunjangan_transport: parseNum($("sTransport").value),
+        potongan: parseNum($("sPotongan").value),
+        catatan: $("sCatatan").value.trim(),
+        status,
+        sent_at: status === "terkirim" ? new Date().toISOString() : null,
+        sent_by: status === "terkirim" ? currentUser.id : null
+      };
+      const { error } = await sb.from("payslips").upsert(payload, { onConflict: "periode,guru_id" });
+      alert(error ? "Gagal: " + error.message : `Slip berhasil disimpan sebagai ${status}.`);
+      await muatSlipAdmin();
+    }
+
+    async function muatSlipAdmin() {
+      const { data } = await sb.from("payslips").select("*").order("periode", { ascending: false });
+      $("slipAdminBody").innerHTML = (data || []).map(s => `
+        <tr>
+          <td>${s.periode}</td><td>${s.nama_guru_snapshot}</td><td>${fmtRp(s.total_diterima)}</td>
+          <td><span class="badge ${s.status}">${s.status}</span></td>
+          <td>${s.status === "draft" ? `<button onclick="kirimUlang('${s.id}')">Kirim</button>` : "-"}</td>
+        </tr>`).join("");
+    }
+
+    async function kirimUlang(id) {
+      await sb.from("payslips").update({ status: "terkirim", sent_at: new Date().toISOString(), sent_by: currentUser.id }).eq("id", id);
+      await muatSlipAdmin();
+    }
+
+    async function simpanJurnal(e) {
+      e.preventDefault();
+      const { error } = await sb.from("teaching_journals").insert({
+        guru_id: currentUser.id, tanggal: $("jTanggal").value, kelas: $("jKelas").value.trim(),
+        mata_pelajaran: $("jMapel").value.trim(), catatan_absensi: $("jAbsen").value.trim(), materi: $("jMateri").value.trim()
+      });
+      if (error) return alert(error.message);
+      e.target.reset(); $("jTanggal").value = new Date().toISOString().slice(0, 10);
+      await muatJurnalGuru();
+    }
+
+    async function muatJurnalGuru() {
+      const { data } = await sb.from("teaching_journals").select("*").order("tanggal", { ascending: false });
+      $("jurnalBody").innerHTML = (data || []).map(j => `<tr><td>${j.tanggal}</td><td>${j.kelas}</td><td>${j.mata_pelajaran}</td><td>${j.materi}</td></tr>`).join("");
+    }
+
+    async function muatSlipGuru() {
+      const { data } = await sb.from("payslips").select("*").order("periode", { ascending: false });
+      $("slipGuruBody").innerHTML = (data || []).map(s => `
+        <tr><td>${s.periode}</td><td>${fmtRp(s.gaji_pokok)}</td><td>${fmtRp(s.tunjangan_jabatan)}</td><td>${fmtRp(s.tunjangan_transport)}</td><td>${fmtRp(s.potongan)}</td><td><strong>${fmtRp(s.total_diterima)}</strong></td></tr>`).join("");
+    }
+
+    async function simpanLogo() {
+      $("cfgMsg").textContent = "Menyimpan...";
+      let logoUrl = $("headerLogo").src;
+      const file = $("cfgLogoFile").files[0];
+      if (file) {
+        const path = `logo-${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
+        const { error: upErr } = await sb.storage.from("school-assets").upload(path, file, { upsert: true });
+        if (upErr) { $("cfgMsg").textContent = "Upload gagal: " + upErr.message; return; }
+        logoUrl = sb.storage.from("school-assets").getPublicUrl(path).data.publicUrl;
+      }
+      const { error } = await sb.from("school_settings").update({ nama_madrasah: $("cfgNama").value.trim(), logo_url: logoUrl, updated_at: new Date().toISOString() }).eq("id", 1);
+      $("cfgMsg").textContent = error ? error.message : "Tersimpan!";
+      await muatPengaturan();
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await muatPengaturan();
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) { currentUser = session.user; await bukaGerbang(); }
+    });
+  </script>
+</body>
+</html>
